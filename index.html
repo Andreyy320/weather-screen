@@ -3,12 +3,7 @@
   <head>
 <meta charset="UTF-8">
 <script>
-/* ===== ТОЛЬКО ДЛЯ ПРОВЕРКИ (работает, только если в адресе есть ?time=...; иначе ничего не делает) =====
-   index.html?time=07:30            — притвориться, что сейчас 07:30 (часы идут дальше как обычно)
-   index.html?time=00:10&cold       — то же + «холодный старт»: сохранённая погода игнорируется
-   index.html?time=00:10&cold&vid=pasmyrno   — то же + считать, что последний показанный ролик pasmyrno
-                                    (fog, snow, peremen_oblako, pasmyrno, rain, rain_light, storm ...)
-   В режиме проверки ничего не записывается в память браузера, поэтому настоящий экран не портится. */
+
 (function(){
 var q=location.search,mt=/[?&]time=(\d{1,2}):(\d{2})/.exec(q);
 if(!mt)return;
@@ -1806,6 +1801,7 @@ function setCardFx(code, isDay) { return; }
 var slideEls = [document.getElementById("slide1"), document.getElementById("slide2")];
 var curSlide = 0;
 function showSlide(i) {
+    if (typeof MONTHS !== "undefined") { try { tick(); } catch (e) {} }
     curSlide = i;
     if (i === 1 && LASTD && !lastDaysHtml) { ENS_TRIED = true; try { renderDays(LASTD); } catch (e) {} }   // слайд 2 никогда не показываем пустым
     for (var k = 0; k < slideEls.length; k++) {
@@ -1843,7 +1839,7 @@ function tick() {
     document.getElementById("dateTxt").textContent = DAYS_SHORT[d.getDay()] + ", " + d.getDate() + " " + MONTHS[d.getMonth()];
 }
 tick();
-setInterval(tick, 1000);
+setInterval(tick, 500);
 
 
 /* =====================================================================
