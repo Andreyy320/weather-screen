@@ -1801,7 +1801,8 @@ function setCardFx(code, isDay) { return; }
 var slideEls = [document.getElementById("slide1"), document.getElementById("slide2")];
 var curSlide = 0;
 function showSlide(i) {
-    if (typeof MONTHS !== "undefined") { try { tick(); } catch (e) {} }
+if (typeof MONTHS !== "undefined") { try { tick(); } catch (e) {} }
+if (i === 0 && typeof syncTime === "function") { try { syncTime(); } catch (e) {} }
     curSlide = i;
     if (i === 1 && LASTD && !lastDaysHtml) { ENS_TRIED = true; try { renderDays(LASTD); } catch (e) {} }   // слайд 2 никогда не показываем пустым
     for (var k = 0; k < slideEls.length; k++) {
@@ -1825,9 +1826,31 @@ var DAYS = ["Воскресенье","Понедельник","Вторник","
 var DAYS_SHORT = ["Вс","Пн","Вт","Ср","Чт","Пт","Сб"];
 var MONTHS = ["января","февраля","марта","апреля","мая","июня","июля","августа","сентября","октября","ноября","декабря"];
 function pad2(n) { return (n < 10 ? "0" : "") + n; }
+var TIME_OFFSET = 0;   // поправка к часам контроллера, мс (считается по ответу сервера)
 function nowLocal() {
-    try { return new Date(new Date().toLocaleString("en-US", { timeZone: TZ })); }
-    catch (e) { return new Date(); }
+    var t = new Date(Date.now() + TIME_OFFSET);
+    try { return new Date(t.toLocaleString("en-US", { timeZone: TZ })); }
+    catch (e) { return t; }
+}
+var LAST_SYNC = 0;
+function syncTime(force) {
+    if (location.protocol.indexOf("http") !== 0 || window.FAKE_TIME) return;
+    if (!force && Date.now() - LAST_SYNC < 5 * 60 * 1000) return;
+    LAST_SYNC = Date.now();
+    try {
+        var x = new XMLHttpRequest(), t0 = Date.now();
+        x.open("HEAD", location.pathname + "?t=" + t0, true);
+        x.timeout = 10000;
+        x.onreadystatechange = function () {
+            if (x.readyState !== 4 || x.status !== 200) return;
+            var h = x.getResponseHeader("Date");
+            var srv = h ? Date.parse(h) : 0;
+            if (!srv) return;
+            var off = srv + 500 - (t0 + Date.now()) / 2;   // сервер отдаёт время с точностью до секунды
+            if (Math.abs(off) < 6 * 3600 * 1000) { TIME_OFFSET = off; lastMin = -1; tick(); }
+        };
+        x.send();
+    } catch (e) {}
 }
 var lastMin = -1;
 function tick() {
@@ -1840,7 +1863,9 @@ function tick() {
 }
 tick();
 setInterval(tick, 1000);
-
+syncTime();
+setInterval(syncTime, 30 * 60 * 1000);
+document.addEventListener("visibilitychange", function () { if (!document.hidden) syncTime(); });
 
 /* =====================================================================
   РЕАЛЬНАЯ ПОГОДА — Тирасполь (Open-Meteo, без ключа)
@@ -2514,6 +2539,29 @@ if (location.search.indexOf("debug") > -1) {
 
     if (!NOINTRO) { v.muted = true; v.defaultMuted = true; v.loop = false; v.src = INTRO_FILE; v.load(); }
     next();
+})();
+
+(function () {
+    if (location.search.indexOf("noreload") > -1) return;
+    var RELOAD_AFTER = 4 * 60 * 60 * 1000;   // 4 часа
+    var T_START = Date.now();
+
+    function tryReload() {
+        var d = nowLocal(), up = Date.now() - T_START;
+        var due = up >= RELOAD_AFTER || (d.getHours() === 6 && up >= 30 * 60 * 1000);
+        if (!due) return;
+        var iv = document.getElementById("introVid");
+        if (window.INTRO_ON || (iv && iv.style.opacity === "1")) return;
+        var x = new XMLHttpRequest();
+        x.open("GET", location.pathname + "?chk=" + new Date().getTime(), true);
+        x.timeout = 15000;
+        x.onreadystatechange = function () {
+            if (x.readyState !== 4) return;
+            if (x.status === 200 && x.responseText.length > 1000) location.reload();
+        };
+        x.send();
+    }
+    setInterval(tryReload, 60 * 1000);
 })();
 </script>
 
