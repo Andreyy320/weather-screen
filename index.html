@@ -1847,7 +1847,7 @@ function syncTime(force) {
             var srv = h ? Date.parse(h) : 0;
             if (!srv) return;
             var off = srv + 500 - (t0 + Date.now()) / 2;   // сервер отдаёт время с точностью до секунды
-            if (Math.abs(off) < 6 * 3600 * 1000) { TIME_OFFSET = off; lastMin = -1; tick(); }
+if (Math.abs(off) < 10 * 60 * 1000) { TIME_OFFSET = off; lastMin = -1; tick(); }
         };
         x.send();
     } catch (e) {}
@@ -2541,28 +2541,6 @@ if (location.search.indexOf("debug") > -1) {
     next();
 })();
 
-(function () {
-    if (location.search.indexOf("noreload") > -1) return;
-    var RELOAD_AFTER = 4 * 60 * 60 * 1000;   // 4 часа
-    var T_START = Date.now();
-
-    function tryReload() {
-        var d = nowLocal(), up = Date.now() - T_START;
-        var due = up >= RELOAD_AFTER || (d.getHours() === 6 && up >= 30 * 60 * 1000);
-        if (!due) return;
-        var iv = document.getElementById("introVid");
-        if (window.INTRO_ON || (iv && iv.style.opacity === "1")) return;
-        var x = new XMLHttpRequest();
-        x.open("GET", location.pathname + "?chk=" + new Date().getTime(), true);
-        x.timeout = 15000;
-        x.onreadystatechange = function () {
-            if (x.readyState !== 4) return;
-            if (x.status === 200 && x.responseText.length > 1000) location.reload();
-        };
-        x.send();
-    }
-    setInterval(tryReload, 60 * 1000);
-})();
 </script>
 
 </body>
