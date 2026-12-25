@@ -7,7 +7,7 @@
 // Новое видео/шрифт добавил — впиши его в ASSET_LIST ниже (хотя и без этого оно закэшируется при первом показе).
 
 var CACHE  = 'weather-screen-v10';
-var ASSETS = 'weather-assets-v4';
+var ASSETS = 'weather-assets-v5';
 
 var ASSET_LIST = [
   'fonts/SF-Pro-Display-Regular.woff2',
